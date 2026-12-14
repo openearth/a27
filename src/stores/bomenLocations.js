@@ -6,6 +6,10 @@ import {
   TREE_DISABLED_COLOR,
   TREE_SOILMOISTURE_COLOR,
 } from '@/lib/constants'
+import {
+  getTreeSoilmoistureUrl,
+  isSoilmoistureTree,
+} from '@/lib/tree-soilmoisture'
 import { TREE_ICON_ID } from '@/lib/tree-sdf-icon'
 import { useAppStore } from '@/stores/app'
 import { useBoomDataStore } from '@/stores/boomData'
@@ -66,9 +70,15 @@ export const useBomenLocationsStore = defineStore('bomenLocations', {
     },
 
     hasSoilmoistureTrees () {
-      return this.bomenLocations.some(
-        (feature) => feature.properties?.soilmoisture === true,
-      )
+      return this.bomenLocations.some(isSoilmoistureTree)
+    },
+
+    activeTreeHasSoilmoisture () {
+      return isSoilmoistureTree(this.activeTree)
+    },
+
+    activeTreeSoilmoistureUrl () {
+      return getTreeSoilmoistureUrl(this.activeTree)
     },
 
     bomenLocationsFeatureCollection () {

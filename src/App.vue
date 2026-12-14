@@ -32,7 +32,7 @@
             class="legend-item"
             :class="{
               'legend-item--disabled': item.isTree
-                ? isTreeLegendDisabled(item)
+                ? appStore.isTreeCategoryDisabled(item.treeCategory)
                 : appStore.disabledCategories.has(item.bronId),
             }"
             @click="onLegendItemClick(item)"
@@ -49,7 +49,7 @@
             />
             <v-icon
               v-else
-              :color="isTreeLegendDisabled(item) ? '#9e9e9e' : item.color"
+              :color="appStore.isTreeCategoryDisabled(item.treeCategory) ? '#9e9e9e' : item.color"
               icon="mdi-tree"
               size="16"
             />
@@ -93,11 +93,30 @@
                     {{ boomDataStore.groupThatBelongs ?? "..." }}
                   </td>
                 </tr>
+                <tr v-if="bomenLocationsStore.activeTreeHasSoilmoisture">
+                  <td>Weergave</td>
+                  <td>
+                    <v-select
+                      v-model="selectedTreeView"
+                      dense
+                      hide-details
+                      :items="treeViewOptions"
+                      item-title="title"
+                      item-value="value"
+                      outlined
+                      style="max-width: 300px"
+                    />
+                  </td>
+                </tr>
               </tbody>
             </v-table>
           </div>
           <div class="details__column tree__graph">
-            <TreeHealthChart />
+            <SoilmoisturePlot
+              v-if="showSoilmoisturePlot"
+              :url="bomenLocationsStore.activeTreeSoilmoistureUrl"
+            />
+            <TreeHealthChart v-else />
           </div>
         </div>
         <div
@@ -184,6 +203,7 @@
 <script setup>
   import { computed, ref, watch } from "vue";
   import PeilfilterGraph from "@/components/PeilfilterGraph.vue";
+  import SoilmoisturePlot from "@/components/SoilmoisturePlot.vue";
   import TimeSeriesChart from "@/components/TimeSeriesChart.vue";
   import TreeHealthChart from "@/components/TreeHealthChart.vue";
   import {
@@ -207,8 +227,21 @@
   const boomDataStore = useBoomDataStore();
   const peilfilterDataStore = usePeilfilterDataStore();
 
+  const TREE_VIEW_CONDITION = "condition";
+  const TREE_VIEW_SOILMOISTURE = "soilmoisture";
+
   const panelIsCollapsed = computed(() => appStore.panelIsCollapsed);
   const isTreePanel = computed(() => !!bomenLocationsStore.activeTree);
+  const showSoilmoisturePlot = computed(
+    () =>
+      bomenLocationsStore.activeTreeHasSoilmoisture &&
+      selectedTreeView.value === TREE_VIEW_SOILMOISTURE,
+  );
+
+  const treeViewOptions = [
+    { value: TREE_VIEW_CONDITION, title: "Conditie" },
+    { value: TREE_VIEW_SOILMOISTURE, title: "Bodemvocht" },
+  ];
 
   const viewMode = computed({
     get: () => appStore.viewMode,
@@ -220,6 +253,7 @@
   }
 
   const selectedPeilfilterId = ref(null);
+  const selectedTreeView = ref(TREE_VIEW_CONDITION);
 
   const legendItems = computed(() => {
     const uniqueProviders = new Map();
@@ -265,13 +299,6 @@
     }
     return providers;
   });
-
-  function isTreeLegendDisabled(item) {
-    if (item?.treeCategory === TREE_CATEGORY_SOILMOISTURE) {
-      return appStore.disabledSoilmoistureTrees;
-    }
-    return appStore.disabledTrees;
-  }
 
   function onLegendItemClick(item) {
     if (!item) return;
@@ -339,6 +366,13 @@
     if (typeof str !== "string") return [];
     return str.split(",").map((s) => s.trim());
   }
+
+  watch(
+    () => bomenLocationsStore.activeTree,
+    () => {
+      selectedTreeView.value = TREE_VIEW_CONDITION;
+    },
+  );
 
   watch(
     () => locationsStore.activeLocation,
@@ -472,6 +506,8 @@
 
 .tree__graph {
   flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
   position: relative;
 }

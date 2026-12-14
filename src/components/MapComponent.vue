@@ -59,8 +59,8 @@
     MAP_BASELAYER_DEFAULT,
     TREE_COLOR,
     TREE_SELECTION_COLOR,
-    TREE_SOILMOISTURE_COLOR,
   } from '@/lib/constants'
+  import { getTreeFillColor } from '@/lib/tree-soilmoisture'
   import { registerTreeSdfIcon, TREE_ICON_ID } from '@/lib/tree-sdf-icon'
 
   const accessToken = import.meta.env.VITE_MAPBOX_TOKEN
@@ -194,12 +194,6 @@
     })
   }
 
-  function getActiveTreeFillColor (feature) {
-    return feature?.properties?.soilmoisture === true
-      ? TREE_SOILMOISTURE_COLOR
-      : TREE_COLOR
-  }
-
   function updateActiveTreeSourceData () {
     const mapObj = mapInstance.value
     if (!mapObj?.getSource('active-tree')) return
@@ -214,7 +208,7 @@
       mapObj.setPaintProperty(
         'active-tree-layer',
         'icon-color',
-        getActiveTreeFillColor(activeTree),
+        getTreeFillColor(activeTree),
       )
     }
   }
