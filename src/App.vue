@@ -32,7 +32,7 @@
             class="legend-item"
             :class="{
               'legend-item--disabled': item.isTree
-                ? appStore.disabledTrees
+                ? isTreeLegendDisabled(item)
                 : appStore.disabledCategories.has(item.bronId),
             }"
             @click="onLegendItemClick(item)"
@@ -49,7 +49,7 @@
             />
             <v-icon
               v-else
-              :color="appStore.disabledTrees ? '#9e9e9e' : item.color"
+              :color="isTreeLegendDisabled(item) ? '#9e9e9e' : item.color"
               icon="mdi-tree"
               size="16"
             />
@@ -186,14 +186,18 @@
   import PeilfilterGraph from "@/components/PeilfilterGraph.vue";
   import TimeSeriesChart from "@/components/TimeSeriesChart.vue";
   import TreeHealthChart from "@/components/TreeHealthChart.vue";
-  import { useAppStore } from "@/stores/app";
+  import {
+    TREE_CATEGORY_DEFAULT,
+    TREE_CATEGORY_SOILMOISTURE,
+    useAppStore,
+  } from "@/stores/app";
   import { useDepthInfoStore } from "@/stores/depthInfo";
   import { useLocationsStore } from "@/stores/locations";
   import { useBomenLocationsStore } from "@/stores/bomenLocations";
   import { useBoomDataStore } from "@/stores/boomData";
   import { useChartTimeseriesStore } from "@/stores/chartTimeseries";
   import { usePeilfilterDataStore } from "@/stores/peilfilterData";
-  import { TREE_COLOR } from "@/lib/constants";
+  import { TREE_COLOR, TREE_SOILMOISTURE_COLOR } from "@/lib/constants";
 
   const appStore = useAppStore();
   const chartTimeseriesStore = useChartTimeseriesStore();
@@ -246,15 +250,33 @@
         dataleverancier: "Bomen",
         color: TREE_COLOR,
         isTree: true,
+        treeCategory: TREE_CATEGORY_DEFAULT,
       });
+      if (bomenLocationsStore.hasSoilmoistureTrees) {
+        providers.push({
+          key: "trees-soilmoisture",
+          bronId: null,
+          dataleverancier: "Bomen (bodemvocht)",
+          color: TREE_SOILMOISTURE_COLOR,
+          isTree: true,
+          treeCategory: TREE_CATEGORY_SOILMOISTURE,
+        });
+      }
     }
     return providers;
   });
 
+  function isTreeLegendDisabled(item) {
+    if (item?.treeCategory === TREE_CATEGORY_SOILMOISTURE) {
+      return appStore.disabledSoilmoistureTrees;
+    }
+    return appStore.disabledTrees;
+  }
+
   function onLegendItemClick(item) {
     if (!item) return;
     if (item.isTree) {
-      appStore.toggleTrees();
+      appStore.toggleTreeCategory(item.treeCategory);
       return;
     }
     if (item.bronId == null) return;

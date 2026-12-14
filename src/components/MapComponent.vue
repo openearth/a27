@@ -59,6 +59,7 @@
     MAP_BASELAYER_DEFAULT,
     TREE_COLOR,
     TREE_SELECTION_COLOR,
+    TREE_SOILMOISTURE_COLOR,
   } from '@/lib/constants'
   import { registerTreeSdfIcon, TREE_ICON_ID } from '@/lib/tree-sdf-icon'
 
@@ -193,6 +194,12 @@
     })
   }
 
+  function getActiveTreeFillColor (feature) {
+    return feature?.properties?.soilmoisture === true
+      ? TREE_SOILMOISTURE_COLOR
+      : TREE_COLOR
+  }
+
   function updateActiveTreeSourceData () {
     const mapObj = mapInstance.value
     if (!mapObj?.getSource('active-tree')) return
@@ -202,6 +209,14 @@
       type: 'FeatureCollection',
       features: activeTree ? [cloneFeature(activeTree)] : [],
     })
+
+    if (mapObj.getLayer('active-tree-layer')) {
+      mapObj.setPaintProperty(
+        'active-tree-layer',
+        'icon-color',
+        getActiveTreeFillColor(activeTree),
+      )
+    }
   }
 
   function moveSelectionLayersToTop() {
@@ -249,7 +264,7 @@
     if (!feature || !mapObj) return
 
     if (layerId === 'bomen-locations-layer') {
-      if (appStore.disabledTrees) return
+      if (appStore.isTreeFeatureDisabled(feature)) return
       bomenLocationsStore.setActiveTree(feature)
       locationsStore.setActiveLocation(null)
       appStore.expandPanel()
@@ -279,8 +294,9 @@
     const popup = ensureHoverPopup()
 
     if (layerId === 'bomen-locations-layer') {
-      mapObj.getCanvas().style.cursor = appStore.disabledTrees ? 'grab' : 'pointer'
-      if (appStore.disabledTrees) return
+      const treeDisabled = appStore.isTreeFeatureDisabled(feature)
+      mapObj.getCanvas().style.cursor = treeDisabled ? 'grab' : 'pointer'
+      if (treeDisabled) return
 
       const boomnaam = feature.properties?.boomnaam || 'Onbekend'
       popup
