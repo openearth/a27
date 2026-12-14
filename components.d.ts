@@ -15,6 +15,7 @@ declare module 'vue' {
     PeilfilterGraph: typeof import('./src/components/PeilfilterGraph.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SoilmoisturePlot: typeof import('./src/components/SoilmoisturePlot.vue')['default']
     TimeSeriesChart: typeof import('./src/components/TimeSeriesChart.vue')['default']
     TreeHealthChart: typeof import('./src/components/TreeHealthChart.vue')['default']
   }
