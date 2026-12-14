@@ -40,12 +40,51 @@
     animation: false,
   }
 
+  const OBSERVATION_TOOLTIP_MAX_LINE_LENGTH = 50
+
   function formatDate (value) {
     const date = new Date(value)
     const day = String(date.getDate()).padStart(2, '0')
     const month = String(date.getMonth() + 1).padStart(2, '0')
     const year = date.getFullYear()
     return `${day}/${month}/${year}`
+  }
+
+  /** Wrap long observation text in the tooltip, preferring breaks at spaces. */
+  function wrapTooltipText (text, maxLength = OBSERVATION_TOOLTIP_MAX_LINE_LENGTH) {
+    if (typeof text !== 'string' || text.length <= maxLength) {
+      return text
+    }
+
+    const lines = []
+    let currentLine = ''
+
+    for (const word of text.split(/\s+/).filter(Boolean)) {
+      if (word.length > maxLength) {
+        if (currentLine) {
+          lines.push(currentLine)
+          currentLine = ''
+        }
+        for (let i = 0; i < word.length; i += maxLength) {
+          lines.push(word.slice(i, i + maxLength))
+        }
+        continue
+      }
+
+      const candidate = currentLine ? `${currentLine} ${word}` : word
+      if (candidate.length <= maxLength) {
+        currentLine = candidate
+      } else {
+        lines.push(currentLine)
+        currentLine = word
+      }
+    }
+
+    if (currentLine) {
+      lines.push(currentLine)
+    }
+
+    return lines.join('<br/>')
   }
 
   function getLabelAtIndex (labels, index) {
@@ -128,13 +167,13 @@
       ? `Gemiddelde ${groupName}`
       : 'Groepsgemiddelde'
 
+    // Group average first, selected tree second (legend follows series order).
     const series = [
+      ...(groupPoints.length > 0
+        ? [ buildScatterSeries(groupSeriesName, groupPoints, TREE_GROUP_AVG_COLOR) ]
+        : []),
       buildScatterSeries(treeSeriesName, treePoints, TREE_COLOR),
     ]
-
-    if (groupPoints.length > 0) {
-      series.push(buildScatterSeries(groupSeriesName, groupPoints, TREE_GROUP_AVG_COLOR))
-    }
 
     chartInstance.setOption(
       {
@@ -161,16 +200,23 @@
               ? params[0].value[0]
               : params[0].axisValue
             let result = `${formatDate(dateValue)}<br/>`
+
             params.forEach((param) => {
               const value = Array.isArray(param.value) ? param.value[1] : param.value
-              const sourceTimeseries = param.seriesName === groupSeriesName
-                ? groupTimeseries
-                : treeTimeseries
-              const rawPoint = findPointAtDate(sourceTimeseries, dateValue)
+              const isGroupSeries = param.seriesName === groupSeriesName
+              const rawPoint = findPointAtDate(
+                isGroupSeries ? groupTimeseries : treeTimeseries,
+                dateValue,
+              )
               const label = rawPoint?.health_label
                 ?? formatTooltipHealthLabel(yLabels, value)
               result += `${param.marker} ${param.seriesName}: ${label} (${value})<br/>`
+
+              if (!isGroupSeries && rawPoint?.observation) {
+                result += `${wrapTooltipText(rawPoint.observation)}<br/>`
+              }
             })
+
             return result
           },
         },
